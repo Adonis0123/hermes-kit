@@ -89,7 +89,7 @@ Locking does not end the login session, so the gateway keeps running and can del
 
 ## Audit
 
-One JSONL line per attempt in `$HERMES_HOME/logs/lock-screen-audit.jsonl`, file mode `0600`: timestamp, session id, hashed chat and user ids, message id, authorization decision, dispatch result, verification result, bounded error category. Never message text, tokens, credentials, environment values, or unbounded subprocess output.
+Records are appended as JSONL to `$HERMES_HOME/logs/lock-screen-audit.jsonl`, file mode `0600`. A request that stops before the `accepted` step (rejected, or missing context or message id) writes one line with its result. A request that reaches it writes two: the `accepted` line before anything runs, then a line with the final result. Each line has only `timestamp`; SHA-256 hashes of the session, chat, user, and message ids (`session_hash`, `chat_hash`, `user_hash`, `message_hash`); `authorized`; `outcome`; and a bounded `reason`. The verification result is carried by `outcome` (`locked` or `invoked_unverified`). Never message text, tokens, credentials, environment values, or unbounded subprocess output.
 
 ## Failure behavior
 
@@ -105,7 +105,7 @@ One JSONL line per attempt in `$HERMES_HOME/logs/lock-screen-audit.jsonl`, file 
 
 ## Tests
 
-Automated tests never lock the real Mac. They use a temporary `HERMES_HOME`, a temporary session database, and mocked subprocess and state probes. They cover: each entry point for the owner DM; rejection of wrong sender, chat, platform, group, arguments, missing message id, and CLI; fixed argv with `shell=False`; duplicate rejection; missing Shortcut, non-zero exit, timeout, verified and unverified lock; audit redaction and file mode. The registered `/lock` handler is tested through the real adapter, classification, and reply formatting, with only the macOS subprocess mocked, so "it ran but the reply said failed" cannot slip through.
+The plugin's automated tests are not published in this repository; they stay in the maintainer's private Hermes setup. They never lock the real Mac. They use a temporary `HERMES_HOME`, a temporary session database, and mocked subprocess and state probes. They cover: each entry point for the owner DM; rejection of wrong sender, chat, platform, group, arguments, missing message id, and CLI; fixed argv with `shell=False`; duplicate rejection; missing Shortcut, non-zero exit, timeout, verified and unverified lock; audit redaction and file mode. The registered `/lock` handler is tested through the real adapter, classification, and reply formatting, with only the macOS subprocess mocked, so "it ran but the reply said failed" cannot slip through.
 
 Final acceptance is a real test by the owner: send `/lock` from the DM, see the real Lock Screen, unlock locally, and check that the Feishu reply and the audit record match what happened.
 

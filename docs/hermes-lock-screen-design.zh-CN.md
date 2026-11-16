@@ -89,7 +89,7 @@ plugins:
 
 ## 审计
 
-每次尝试在 `$HERMES_HOME/logs/lock-screen-audit.jsonl` 追加一行 JSONL，文件权限 `0600`：时间戳、session id、哈希后的 chat 和 user id、message id、授权结论、执行结果、验证结果、有限的错误类别。不记录消息正文、token、凭据、环境变量值和不限长的 subprocess 输出。
+审计以 JSONL 追加到 `$HERMES_HOME/logs/lock-screen-audit.jsonl`，文件权限 `0600`。在 `accepted` 这一步之前就结束的请求（被拒绝，或缺上下文、缺 message id）写一行，记录结果。走到这一步的请求写两行：执行前一行 `accepted`，结束时一行最终结果。每行只有这些字段：`timestamp`；session、chat、user、message 四个 id 的 SHA-256 哈希（`session_hash`、`chat_hash`、`user_hash`、`message_hash`）；`authorized`；`outcome`；有限的 `reason`。验证结果体现在 `outcome` 里（`locked` 或 `invoked_unverified`）。不记录消息正文、token、凭据、环境变量值和不限长的 subprocess 输出。
 
 ## 失败行为
 
@@ -105,7 +105,7 @@ plugins:
 
 ## 测试
 
-自动测试从不锁真实 Mac。它们用临时 `HERMES_HOME`、临时会话数据库，mock 掉 subprocess 和锁态探测。覆盖：两个入口在主人私聊下执行；拒绝错误的发送者、chat、平台、群、参数、缺失的 message id 和 CLI；固定 argv 且 `shell=False`；重复拒绝；Shortcut 缺失、非零退出、超时、已验证和未验证的锁定；审计脱敏和文件权限。注册的 `/lock` 处理函数走真实的 adapter、结果分类和回复格式化，只 mock macOS subprocess，防止“实际执行了但回复说失败”。
+插件的自动测试没有发布到本仓库，保留在维护者私有的 Hermes 环境里。这些测试从不锁真实 Mac。它们用临时 `HERMES_HOME`、临时会话数据库，mock 掉 subprocess 和锁态探测。覆盖：两个入口在主人私聊下执行；拒绝错误的发送者、chat、平台、群、参数、缺失的 message id 和 CLI；固定 argv 且 `shell=False`；重复拒绝；Shortcut 缺失、非零退出、超时、已验证和未验证的锁定；审计脱敏和文件权限。注册的 `/lock` 处理函数走真实的 adapter、结果分类和回复格式化，只 mock macOS subprocess，防止“实际执行了但回复说失败”。
 
 最终验收由主人真机完成：在私聊发 `/lock`，看到真正的锁屏界面，本地解锁，核对飞书回复和审计记录与实际一致。
 

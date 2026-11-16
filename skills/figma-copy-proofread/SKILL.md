@@ -21,7 +21,7 @@ metadata:
 
 线上文案是准的。把一个 Figma frame 的设计稿文案和一个线上 URL 的线上文案对位，找出差异，用表格回给用户。用户明确说「加评论」才在 Figma 上加校对评论。术语见同目录 `CONTEXT.md`。
 
-脚本：`SCRIPT=~/.hermes/skills/productivity/figma-copy-proofread/scripts/figma_copy.py`
+脚本：`SCRIPT=${HERMES_SKILL_DIR}/scripts/figma_copy.py`（Hermes 会替换为本 skill 目录；其他宿主换成实际路径）
 Python：`PY=$HOME/.hermes/hermes-agent/venv/bin/python; [ -x "$PY" ] || PY=python3`（venv 里有 Pillow，report 要用它在截图上画框）。
 工作目录：每次校对新建一个，`WORK=${HERMES_HOME:-$HOME/.hermes}/cache/figma-copy-proofread/$(date +%Y%m%d-%H%M%S)`，`mkdir -p` 后把实际路径记下来，本次后续命令（包括用户随后说「加评论」）都用这个路径。**不要复用以前运行留下的文件**，旧的 live.txt / plan.json 是别的时间的线上状态。
 
@@ -78,7 +78,7 @@ $PY $SCRIPT candidates $WORK/<frame_id>.design.json --catalog $WORK/catalog.txt 
 # url 非空：打开页面并关掉推广弹窗后抓；url 为 null：抓当前状态（你已经点开弹窗/菜单后）
 # 参数文件固定放在缓存根目录（ego_capture.js 从那里读），out 指向本次的 $WORK
 printf '%s' '{"space": null, "url": "<live_url>", "out": "'$WORK'/<frame_id>.live.txt"}' > ${HERMES_HOME:-$HOME/.hermes}/cache/figma-copy-proofread/ego-args.json
-ego-browser nodejs < ~/.hermes/skills/productivity/figma-copy-proofread/scripts/ego_capture.js
+ego-browser nodejs < ${HERMES_SKILL_DIR}/scripts/ego_capture.js
 ```
 
 输出 JSON：`spaceId`、`scope`（`page` 或 `dialog`/`menu`，打开了弹窗就只抓弹窗内）、`signedIn`、`hover`（自动抓到的 tooltip，已经追加进 live.txt）。
