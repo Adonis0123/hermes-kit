@@ -83,7 +83,7 @@ plugins:
 | `invoked_unverified` | Shortcut 跑了，但证明不了已锁 | `🔒 已执行锁屏。` |
 | `failed` + 有限的原因 | 授权、可用性、超时、Shortcut 或审计失败 | 一句安全的失败提示 |
 
-`invoked_unverified` 绝不能报成“已锁屏”。返回 `locked` 或 `invoked_unverified` 之后，任何入口都不能再报失败。
+`invoked_unverified` 绝不能报成“已锁屏”。本该返回 `locked` 或 `invoked_unverified` 的请求，只在一种情况下变成 `failed`：最后一行审计写不进去时，结果是 `failed`，原因 `audit_unavailable`，这时屏幕可能已经锁了。
 
 锁屏不会结束登录会话，所以网关继续运行，锁屏状态下也能把回复发出去。
 
@@ -101,11 +101,12 @@ plugins:
 | Shortcut 不存在或改了名 | `failed` |
 | Shortcut 非零退出或超时 | `failed` |
 | 无法证明已锁 | `invoked_unverified` |
+| Shortcut 跑过之后最后一行审计写不进去 | `failed`（`audit_unavailable`），屏幕可能已经锁了 |
 | 同一条消息第二次 | 按重复拒绝 |
 
 ## 测试
 
-插件的自动测试没有发布到本仓库，保留在维护者私有的 Hermes 环境里。这些测试从不锁真实 Mac。它们用临时 `HERMES_HOME`、临时会话数据库，mock 掉 subprocess 和锁态探测。覆盖：两个入口在主人私聊下执行；拒绝错误的发送者、chat、平台、群、参数、缺失的 message id 和 CLI；固定 argv 且 `shell=False`；重复拒绝；Shortcut 缺失、非零退出、超时、已验证和未验证的锁定；审计脱敏和文件权限。注册的 `/lock` 处理函数走真实的 adapter、结果分类和回复格式化，只 mock macOS subprocess，防止“实际执行了但回复说失败”。
+插件的自动测试没有发布到本仓库，保留在维护者私有的 Hermes 环境里。这些测试从不锁真实 Mac。它们用临时 `HERMES_HOME`、临时会话数据库，mock 掉 subprocess 和锁态探测。覆盖：两个入口在主人私聊下执行；拒绝错误的发送者、chat、平台、群、参数、缺失的 message id 和 CLI；固定 argv 且 `shell=False`；重复拒绝；Shortcut 缺失、非零退出、超时、已验证和未验证的锁定；审计脱敏和文件权限。注册的 `/lock` 处理函数走真实的 adapter、结果分类和回复格式化，只 mock macOS subprocess，防止回复环节把 `locked` 或 `invoked_unverified` 的结果说成失败。
 
 最终验收由主人真机完成：在私聊发 `/lock`，看到真正的锁屏界面，本地解锁，核对飞书回复和审计记录与实际一致。
 
