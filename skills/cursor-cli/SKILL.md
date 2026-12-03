@@ -76,13 +76,13 @@ stdout 逐行落 jsonl；text delta 同步写调用方指定的 md。`notify` �
 
 ### 切换模型
 
-先跑 `~/.local/bin/cursor-agent --list-models`，在输出里按下表前缀找 id；同前缀多个时取版本号最高、不带 `-fast` 的那个（用户说「快一点」才带 `-fast`）。找不到 → 告诉用户「当前 Cursor 没有 X」，列出相近的 id，**不擅自换别的模型**。
+先跑 `~/.local/bin/cursor-agent --list-models`，它只列基础 id（`  - claude-opus-5-5`、`  - gemini-3.8-flash`）。按下表前缀找，同前缀取版本号最高的；`--model` 接受基础 id，也接受加强度后缀（`-low` / `-medium` / `-high` / `-xhigh` / `-max`），用户说「快一点」再加 `-fast`。id 写错时报错信息开头会列出可用 id，可据此核对。找不到 → 告诉用户「当前 Cursor 没有 X」，列出相近的 id，**不擅自换别的模型**。
 
 | 用户说法 | id 前缀 | 备注 |
 |---|---|---|
 | 没说 / 自动 | `auto` | 默认 |
 | composer | `composer-` | Cursor 自家模型，额度宽 |
-| opus / claude | `claude-opus-` | 带 `-thinking-high` 的那个 |
+| opus / claude | `claude-opus-` | 加 `-high` |
 | sonnet | `claude-sonnet-` | 同上 |
 | gpt / sol | `gpt-` + 最新 `-sol-high` | 「luna」→ `-luna-` |
 | codex | `gpt-*-codex` | 默认不带 low/high 后缀；「高强度」→ `-high` |
@@ -117,13 +117,13 @@ stdout 逐行落 jsonl；text delta 同步写调用方指定的 md。`notify` �
 |----|------|
 | 非 login shell `which cursor-cli` 说没有 | `zsh -lic` 或直接 `~/.local/bin/cursor-agent`；禁止空等 `--print`（课例 2026-09-20 空转 34 分钟） |
 | 前台等 `--print` text，日志一直空 | 后台 + stream-json + delta 写 md；jsonl 不增长就 kill |
-| 写死 `gemini-3.8-flash` / 用 IDE 短名 | CLI id 带 `-high`；用 picker |
+| 写死 `gemini-3.8-flash-high` / 用 IDE 短名 | 用 picker，它从列表取最新的 Flash 再加 `-high` |
 | 自己润色却说是 Cursor 稿 | 必须真跑 cursor-agent |
 | 流式把 prompt/过程句当终稿 | 按调用方标记切干净 |
 
 ## Verification
 
 - [ ] `~/.local/bin/cursor-agent --list-models` 有输出
-- [ ] picker 打印的 id 出现在 `--list-models` 里，且是最高 `gemini-*.flash-high`（下限见脚本 `FLOOR`）
+- [ ] picker 打印的 id 去掉 `-high` 后出现在 `--list-models` 里，且是最高的 `gemini-*-flash`（下限见脚本 `FLOOR`）
 - [ ] 后台 jsonl 有 text delta，不是空转 reconnect
 - [ ] 终稿文件不是 Hermes 自己改写的第一稿冒充

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Pick the newest Gemini Flash-high from cursor-agent --list-models.
+"""Pick the newest Gemini Flash from cursor-agent --list-models and print its -high id.
 
+--list-models prints base ids as bullets (`  - gemini-3.8-flash`); the effort is a
+suffix that `--model` accepts (`gemini-3.8-flash-high`).
 Floor is 3.8 so a 3.7 leftover is never chosen. 3.9 / 4.0 win automatically.
 Does not hardcode a version id.
 """
@@ -15,7 +17,8 @@ import sys
 from pathlib import Path
 
 FLOOR = (3, 8)
-MODEL_RE = re.compile(r"^gemini-(\d+)(?:\.(\d+))?-flash-high$")
+MODEL_RE = re.compile(r"^gemini-(\d+)(?:\.(\d+))?-flash$")
+EFFORT = "-high"
 DEFAULT_BIN = Path.home() / ".local" / "bin" / "cursor-agent"
 
 
@@ -31,10 +34,10 @@ def parse_id(token: str) -> tuple[int, int] | None:
 def ids_from_list_text(text: str) -> list[str]:
     out: list[str] = []
     for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.lower().startswith("available") or line.lower().startswith("tip:"):
+        parts = raw.split()
+        if len(parts) < 2 or parts[0] not in ("-", "*"):
             continue
-        token = line.split()[0]
+        token = parts[1]
         if parse_id(token) is not None:
             out.append(token)
     return out
@@ -50,7 +53,7 @@ def pick(ids: list[str], floor: tuple[int, int] = FLOOR) -> str | None:
     if not ranked:
         return None
     ranked.sort()
-    return ranked[-1][1]
+    return ranked[-1][1] + EFFORT
 
 
 def resolve_bin(explicit: str | None) -> Path:
@@ -99,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
 
     chosen = pick(ids_from_list_text(text))
     if not chosen:
-        print("no gemini-*.flash-high >= 3.8 in --list-models", file=sys.stderr)
+        print("no gemini-*-flash >= 3.8 in --list-models", file=sys.stderr)
         return 2
     print(chosen)
     return 0
