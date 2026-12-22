@@ -10,7 +10,7 @@ Some behavior below comes from the [fork overlay](hermes-fork.md), not from upst
 
 - Main timeline: at most **one** message per task, often zero.
 - A task gets a message topic under the triggering message; progress and the conclusion go there.
-- Inside a topic: plain messages, no streaming cards.
+- Inside a topic: one streaming card per answer, the same as on the main timeline.
 - System noise off: heartbeats, self-improvement chat notices, tool progress.
 - One final answer per turn. No second bubble with the same content.
 
@@ -19,7 +19,7 @@ Some behavior below comes from the [fork overlay](hermes-fork.md), not from upst
 | # | Question | Choice | Why | Rejected |
 | --- | --- | --- | --- | --- |
 | 1 | Final answer shape | Fewest messages first. Turn off token streaming for Feishu; send the final answer once | Token streaming can turn in-between sentences at tool boundaries into permanent bubbles. One observed task left 7 of them in a topic | Typewriter streaming by default |
-| 2 | Topics | Every `@` task becomes a topic; plain messages inside; main timeline gets at most one card | Keeps the group readable; context stays in the topic | Topic only for discussions; a dedicated topic-mode group by default; never auto-topic |
+| 2 | Topics | Every `@` task becomes a topic; one streaming card per answer inside; main timeline gets at most one card | Keeps the group readable; context stays in the topic; a card does not split into bubbles at tool boundaries | Topic only for discussions; a dedicated topic-mode group by default; never auto-topic; plain messages inside topics (the earlier setup) |
 | 3 | Short acks | Never a separate second message on the main timeline | "One message" means one | A standalone interim bubble |
 | 4 | Where to change things | Config and skills first; patch the adapter only when a switch is missing | Smaller change surface | A big gateway rewrite up front |
 | 5 | The one main-timeline message | The final conclusion, if anything; opening and progress stay in the topic | Cleanest main timeline | An opening summary card plus topic details |
@@ -56,25 +56,25 @@ platforms:
       require_mention: true           # upstream
       auto_thread: true               # (fork) first @ in a group opens a topic
       stream_card: true               # (fork) one CardKit card per answer, main timeline / DM
-      stream_card_in_thread: false    # (fork) topics use plain messages
+      stream_card_in_thread: true     # (fork) topics use the card too; the fork's default is false
       group_rules:
         oc_xxx:
           stream_card: false          # (fork) per-chat override
-          stream_card_in_thread: true # (fork) per-chat override
+          stream_card_in_thread: false # (fork) per-chat override
 ```
 
 - **auto_thread (fork).** In a group, a message with no root or thread id uses the triggering `message_id` as the topic root. Replies go out as a reply with `reply_in_thread=true`, which is a normal message topic, not a topic-mode group. The session key prefers the root `om_` id so later `omt_` ids do not split the session.
 - **One card across tool rounds (fork).** With `stream_card: true`, the answer streams into one CardKit card that stays open across tool calls. When the card is on, tokens go only to the card, and tool boundaries do not split it into new bubbles.
-- **No cards in topics (fork).** Inside a topic, cards are off unless `stream_card_in_thread: true`.
+- **Cards in topics (fork).** The fork keeps cards out of topics by default. This setup sets `stream_card_in_thread: true`, so a reply inside a topic is one streaming card, as on the main timeline.
 - CardKit needs the app permission `cardkit:card:write` and a Feishu client of 7.20 or later. If card creation fails, the answer falls back to a normal message.
 
 ## Target behavior
 
 | Situation | Main timeline | Inside the topic | Card |
 | --- | --- | --- | --- |
-| First `@` in a group | a topic opens under the trigger (fork) | process and conclusion | off in topics |
-| `@` with a task (intake, code, long review) | at most one final card, or only a reaction | process and conclusion | off in topics |
-| Follow-up in the topic | nothing | plain messages | no |
+| First `@` in a group | a topic opens under the trigger (fork) | process and conclusion | one card per answer |
+| `@` with a task (intake, code, long review) | at most one final card, or only a reaction | process and conclusion | one card per answer |
+| Follow-up in the topic | nothing | one card per answer | yes |
 | Image | embedded in the final card when possible | a post with the image | card first |
 | Heartbeat, self-improvement notice | never | never | — |
 | DM | flat conversation | no topics | allowed |
@@ -90,7 +90,7 @@ platforms:
 | --- | --- | --- |
 | M0 | Apply the noise controls, restart | No more heartbeats or self-improvement lines |
 | M1 | Turn on topics and cards; make task skills reply in the topic | Tasks go into topics |
-| M2 | Force plain messages inside topics (fork) | No cards in topics |
+| M2 | Give topics their own card switch (fork); this setup turns it on | One streaming card per answer in topics |
 | M3 | Embed images in the final card | One card with images. Not done here: images still go as a separate message |
 
 Rollback for cards: `stream_card: false`.
@@ -109,7 +109,7 @@ Rollback for cards: `stream_card: false`.
 1. A 3-minute task posts no `Working —` and no `Self-improvement review` line.
 2. A group task opens a topic, and progress stays in it.
 3. Each turn has one visible final answer.
-4. Replies inside a topic are plain messages, not cards.
+4. Each reply inside a topic is one streaming card, not a series of plain messages.
 5. Images appear in the card when embedding works; otherwise as one extra message in the topic.
 
 Verify with the [black-box checklist](feishu-gateway-blackbox-checklist.md).

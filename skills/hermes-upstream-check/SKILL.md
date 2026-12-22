@@ -49,7 +49,7 @@ echo "upstream=$UP fork=$FORK origin_is=$ORIGIN_IS"
 - **无更新**（最新正式 Release tag 已是 HEAD 祖先）→ **最终回复为空**，不发「已是最新」。
 - **脚本输出 `verdict=DOWNGRADE`** → 也当无更新，最终回复为空。这个 tag 的内容比本机基线旧，升上去等于降级，不报、不建议升。
 - **有更新**才发中文短报：变更摘要 + 是否值得更 + 等 owner 决定。
-- **禁止**自动升级 / 改配置 / 重启 gateway，除非 owner 明确说「更新」。
+- **禁止**自动升级 / 改配置 / 重启 gateway，除非 owner 明确说「更新」。`hermes-fork-upgrade.sh run` 只在独立目录里准备，不动活仓和 fork，可以自动跑。
 - **MEMORY 不是版本证据**：版本、落后多少、值不值得更，只认当场跑的 `hermes --version` / git / GitHub API。
 - **终态再核一次 tag**：写卡片前再跑 `git merge-base --is-ancestor <stable_tag>^{} HEAD`。并行会话可能已升过；已含最新 tag 且 gateway 当日已重启 → 当无更新；代码齐但 gateway 没重启 → 只写「已齐，请 `/restart`」。
 - 「落后 `main` tip」**不等于**落后正式版；fork 的 `main` 天然领先 upstream。正式版看最新非预发 Release tag 是否已是 HEAD 祖先。
@@ -69,7 +69,7 @@ git log --oneline HEAD.."$TAG^{}" | head -40
 
 `behind_by` 才是正式版多出来的提交数。fork 的 `main` 天然领先 upstream，`ahead_by` 会把插件目录和 overlay 一起算进来，不能当成要重放的跨度。只用 `.commits[-<behind_by>:]` 取正式版那一头；要判断会不会撞上 overlay，再对这几个提交单独查 `commits/<sha>` 的文件列表，不要用 compare 返回的 `files`（那里是空的）。
 
-**跨度反了就停，改从正式版往回看**：`compare/<本机 sha>...<正式 tag>` 里 `ahead_by` 远大于 `behind_by`，说明本机基线比正式版旧很多，不是正式版只多了几十个提交。这时禁止用 `.commits[-<behind_by>:]` 当跨度，改跑 `git fetch <upstream url> tag <TAG>` 再 `git rev-list --count HEAD..<TAG>`。这个数上千也照样用 `hermes-fork-upgrade.sh prepare`，不要手搬。
+**跨度反了就停，改从正式版往回看**：`compare/<本机 sha>...<正式 tag>` 里 `ahead_by` 远大于 `behind_by`，说明本机基线比正式版旧很多，不是正式版只多了几十个提交。这时禁止用 `.commits[-<behind_by>:]` 当跨度，改跑 `git fetch <upstream url> tag <TAG>` 再 `git rev-list --count HEAD..<TAG>`。这个数上千也照样用 `hermes-fork-upgrade.sh run`，不要手搬。
 
 **祖先关系不等于内容更新（硬·2026-10-17）**：`is-ancestor` 说「落后」不够，还要看内容。定时脚本 `===UPGRADE_SAFETY===` 段已经算好：`verdict=OK` 才算真有更新；`DOWNGRADE` 按静默规则处理；`UNKNOWN` 时手动跑 `git diff --shortstat origin/upstream-main "$TAG^{commit}"`，删除超过 2 万行且超过新增的两倍，就按降级处理。课例：v0.22.2 的发布提交把 v0.22.1 当父提交，内容却是更旧的 `release/0.22.1`。合进 `main` 后删了约 18.6 万行，网关的降级保护让网关停了约 30 小时。
 
@@ -96,34 +96,29 @@ git log --oneline HEAD.."$TAG^{}" | head -40
 
 检查未推提交：`git rev-list --count "$FORK/main..HEAD"` 必须为 0。autostash 恢复冲突时，工具会把仓库重置为干净新版并保留 `hermes-update-autostash-*`：先确认版本已升、stash 仍在，再逐文件解决，别把冲突提示当整单失败。
 
-## fork 升级流程（owner 确认「更新」后）
+## fork 升级流程
 
-**只用脚本，不手搬（硬·2026-10-23）**。本机入口是 fork 升级脚本 `hermes-fork-upgrade.sh`（路径见 `references/local-upgrade.md`），没有这个脚本时按 `references/fork-rebase-flow.md` 手做同样几步。课例：10-14、10-16、10-23 三次都是 agent 临场决定搬哪些补丁，每次都丢了飞书叠层。10-23 那次用 `git archive` 加孤儿提交、`reset --hard` 覆盖活仓，没跑闸门就报「已升到」。
+**只跑脚本，停下就转述，不找别的路（硬）**。本机入口是 `hermes-fork-upgrade.sh`（下文 `$S`，路径见 `references/local-upgrade.md`）；没有这个脚本的机器按 `references/fork-rebase-flow.md` 手做同样几步。课例：10-14、10-16、10-23 三次 agent 临场决定搬哪些补丁，每次都丢了飞书叠层；11-17 脚本停在 drift 后，agent 临场导出补丁、在 `/tmp` 克隆里绕过守卫推 fork。
 
-```bash
-S=<path-to>/hermes-fork-upgrade.sh   # 本机路径见 references/local-upgrade.md
-$S check            # 只读：基点、目标正式版、内容是否倒退
-$S prepare [TAG]    # 独立 worktree 里 rebase --onto TAG（--empty=stop --reapply-cherry-picks），成功后自动 verify
-$S continue         # 冲突只在脚本打印的 worktree 里解决，git add 后跑这条
-$S verify           # range-diff 核补丁数 + 叠层清单 + 闸门测试（worktree）
-$S switch           # 打 tag、推 fork、活仓 hermes update 跟上、活仓完整闸门；红了自动回滚活仓和 fork
-$S status | abort
-```
+| 时机 | 只跑这一条 | 然后 |
+|------|-----------|------|
+| 检查发现新版，且不是降级（`verdict=OK`） | `$S run` | 在有更新的短报里附上它的结论。全绿时脚本已私聊 owner「vX 已准备好，回『更新』即可」 |
+| owner 回「更新」 | `$S update` | 它立刻返回 `UPGRADE_OK=update-started`。回一句「已开始，结果脚本会私聊你」，结束本轮 |
+| owner 回「更新」，`update` 停在 `UPGRADE_STOP=no-state`（还没准备） | 当轮先 `$S run`，以 `UPGRADE_OK` 结束再 `$S update` | `run` 停下就按下面转述。禁止回「等上游检查准备好会私聊你」：定时检查的提示里没有 `run` 这一步，没人会接。课例 2026-11-20 09:39：这样回了之后两天没动静，owner 11-22 再说一次才升 |
+| owner 问升级到哪了 | `$S status` | 原样转述 |
 
-- 每次停下，stderr 最后一行是 `UPGRADE_STOP=<步骤>`，照它前面的中文说明处理；成功是 `UPGRADE_OK=<步骤>`。
-- 补丁真被上游吸收、提交变空：`git -C <worktree> rebase --skip`，并在 worktree 的 `PATCHES.md` 同一行写短 sha 和「已被上游吸收」。叠层清单 `hermes-overlay-manifest.tsv`（与升级脚本同目录）由 owner 改，agent 改不了。
-- **冲突两边都要留时，先核对接线点再删 import**：上游新增的符号和本地替代实现同时出现，两边拼接，不要留一边丢一边。改 import 前先搜该符号在同一文件的调用点：只在冲突标记里出现、没有调用的丢掉；冲突区外还在用的保留。删掉正在用的 import 会让 rebase 继续走，但文件编译不过。
-- `switch` 会自动推送（owner 2026-10-23 定）：只在 verify 绿之后推，`--force-with-lease` 对准开始时的 fork main；活仓闸门红了就把 fork main 推回去。
-- **已有升级锁，后一条不再开一路（硬·2026-10-24）**：`~/.cache/hermes-upgrade/lock` 在，或已有 `hermes-fork-upgrade.sh` 在跑 → 只报「正在升到哪一版、停在哪一步」，不要再跑 check / prepare。课例 2026-10-23：09:33「升级吧」和 10:38「升级一下 hermers」各开一路，11:03 撞上同一把锁。
-- **先对锁再说话（硬）**：用户说「重跑 check / prepare」时，先看 lock 和进程。锁还在、另一路已过 verify 并在 switch → 拒绝重跑并说明原因；重跑会打断正在换活仓的那一步。
-- 换完只报脚本最后的结论，并请 owner `/restart`。
+- 脚本最后一行是 `UPGRADE_OK=<步骤>` 或 `UPGRADE_STOP=<步骤>`。停下时，把 `UPGRADE_STOP` 行和它前面那句「升级停下：…」原样转给 owner，然后结束。禁止自己找别的路：不手动 rebase、解冲突、skip，不推 fork，不对齐活仓，不改清单，不单独跑 `prepare` / `continue` / `switch` / `abort`。
+- `run` 遇到冲突会自己调 AI 在升级 worktree 里解决（每个卡住的提交最多两次），解决不了就停在 `UPGRADE_STOP=conflict` 并私聊 owner。`UPGRADE_STOP=uncovered` 是叠层清单缺行，清单只由 owner 改；`UPGRADE_STOP=not-installed` 是后台升级任务还没装，只有 owner 能在自己的终端装，原样转给他。
+- `update` 在后台跑完推 fork、活仓跟上、闸门、重启网关、等叠层自检，成功或失败（失败自动回滚）都由脚本私聊 owner。不用请 owner `/restart`，也不用再发消息。
+- 已有升级在跑（`UPGRADE_STOP=busy`）就只转述，不再开一路。同一版本已交给后台时，再说「更新」会回 `UPGRADE_OK=update-queued`，不会再切一次。
+- 上次切换没收尾时，「更新」照样只跑 `update`：它把收尾交给后台任务，回 `UPGRADE_OK=update-resumed`。`UPGRADE_STOP=rollback-failed` 或 `stuck` 表示回滚没做完，恢复记录 `~/.cache/hermes-upgrade/switched` 只由 owner 核对后删，原样转给他。
 
 ## 硬规则
 
 - 活仓 `~/.hermes/hermes-agent` 对 agent 只读，由三层强制：Hermes `hooks.pre_tool_call` 守卫（`hermes-live-repo-guard.py`，`fail_closed`，路径见 `references/local-upgrade.md`）拦下 Hermes agent 的写命令；活仓 `reference-transaction` 钩子拒绝把 `main` 指到缺叠层的提交（对所有 agent 生效）；`post-checkout` / `post-rewrite` 发现文件缺叠层就私聊 owner。被拦时不要找绕法，改走上面的脚本。
-- 换完代码，只有贴出 `hermes-fork-upgrade.sh switch` 的 `UPGRADE_OK=switch`（其中含闸门最后一行 `升级闸门通过。`），才能说「已升到 vX」。
+- 只有脚本私聊「已升到 vX」，或升级日志（路径见 `references/local-upgrade.md`）里有 `UPGRADE_OK=update-done`，才能说「已升到 vX」；`update-started` 只表示已开始。
 
-- 会话内不跑 `hermes gateway restart`；请用户在聊天里发 `/restart`（只写在终态正文）。核验命令里别出现 restart 字样，lifecycle guard 会整段拦。
+- 会话内不跑 `hermes gateway restart`：升级后的重启由 `update` 的后台任务做；其他情况请用户在聊天里发 `/restart`（只写在终态正文）。核验命令里别出现 restart 字样，lifecycle guard 会整段拦。
 - 在 `/tmp/...` clone 里跑过的 `hermes --version` 会把 Install directory 指到 tmp，不能当活仓证据。
 - 不要把 APFS 大小写碰撞改脏的 `contributors/emails/` 文件提交进 overlay。
 

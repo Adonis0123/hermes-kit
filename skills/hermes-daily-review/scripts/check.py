@@ -11,6 +11,9 @@ needles = [
     "禁止默认 `skill_manage create`",
     "skill-admission.md",
     "编号清单，**不用 markdown 表格**：问题 / 根因 / 建议 / 落点 / 改哪条已有",
+    # 2026-11-15: 按推荐来 must cover message/delete/config items too.
+    "包括标了会发消息、删除、配置的条目",
+    "回「按推荐来」全部照做",
 ]
 missing = [n for n in needles if n not in text]
 if missing:

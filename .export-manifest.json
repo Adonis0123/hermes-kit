@@ -4,7 +4,7 @@
   "repo": "Adonis0123/hermes-kit",
   "sources": [
     {
-      "source": "Adonis0123/dothermes@d92735f17f5e976139c7cb16f076c617ec72683c",
+      "source": "Adonis0123/dothermes@466d85af4e905a09833465b01ac6b5b907f17f31",
       "dirty": false
     }
   ],
@@ -51,19 +51,19 @@
     },
     {
       "path": "docs/feishu-quiet-group-delivery.md",
-      "sha256": "7f6e18c4b3c0d56e188eda4c90c187ac4e45b7e71fbbd494772ffeeac99a8aba"
+      "sha256": "f24974dfe065d9f456fa7d07a7d1979a61b995d073c3fc1286f4040ae43ceb1e"
     },
     {
       "path": "docs/feishu-quiet-group-delivery.zh-CN.md",
-      "sha256": "7cb33fd3f3d07881a5c683e54d68b8096b3494bef81a48d82e0c68e34ab05f89"
+      "sha256": "5f037e982acf6aaf4e76f0167da81097c07eb7e6cda55999709439e902353758"
     },
     {
       "path": "docs/hermes-lock-screen-design.md",
-      "sha256": "7cd1cb09b97933e5d9c9fed1ce70ed0a8e1c0bc5fe0be83fa4c992814346bfd9"
+      "sha256": "325473f0d1e52c08b5b811b3d20f73979c584054ca9d5497f93a55b4122f7aae"
     },
     {
       "path": "docs/hermes-lock-screen-design.zh-CN.md",
-      "sha256": "a1961f2b1223348db7858e5aba2f46fa4130c0214cfa058bed1db3ededeba57f"
+      "sha256": "ddd103eb840ecbadc30a37ec6bf545caf655e091a9c0aa64cef1fb06b23792f8"
     },
     {
       "path": "docs/memory-provider-adoption-gate.md",
@@ -95,11 +95,11 @@
     },
     {
       "path": "skills/ai-hotspot-digest/SKILL.md",
-      "sha256": "2e14933a22b9e93e4b0b6028decf4251cc4926a21e8e57505137815a50d4400c"
+      "sha256": "5083f8fb387473581a3ddedaabe14d4c9c1b5c11d33647d692b26d6b1909c760"
     },
     {
       "path": "skills/ai-hotspot-digest/scripts/digest.py",
-      "sha256": "4891f3738a43e16d79f2eb5b5013ac644df4f3b3ed56b50f03fc8309730f1458"
+      "sha256": "81753f9ae356ec12f4cab8326378a66c59870e57c3c95e3e5c5c08a8712bfcae"
     },
     {
       "path": "skills/ai-hotspot-digest/scripts/test_digest.py",
@@ -115,15 +115,15 @@
     },
     {
       "path": "skills/cursor-cli/SKILL.md",
-      "sha256": "83a08442d775719e417aa3c14f3303b704240f6b582586f1d0d59e6c8ff9689d"
+      "sha256": "8244c0db43012788d6f91c914d82552a1d59777413f65083a556663f337b3728"
     },
     {
       "path": "skills/cursor-cli/scripts/pick_gemini_flash.py",
-      "sha256": "fdf84acc5ce5975b065bb99a0cc9ef5d9f7f08d111b3cd86f15ec60b5a208af8"
+      "sha256": "1d95c8aa59b260bbde37668a570bb16bed288fc7ff8bc02443a3a2c018027ec5"
     },
     {
       "path": "skills/cursor-cli/scripts/test_pick_gemini_flash.py",
-      "sha256": "b46b486eb5ca1e34a352d0f29a00e8ae83481fc467b24351c3dc5d2f626dbf97"
+      "sha256": "97e25af20f0ecebfc6bc5874363e767998250b472355e44766205985b2470b03"
     },
     {
       "path": "skills/feishu-chat-style-review/SKILL.md",
@@ -155,7 +155,7 @@
     },
     {
       "path": "skills/figma-copy-proofread/SKILL.md",
-      "sha256": "4a458737eeb4db3822a021f79eaf61bbe659ee8b8f2a8c4b40702b4d75b676f8"
+      "sha256": "5f0f8353a4580e9fa74bf6881093843f1437bbdcae76f84c9d53d4607db6d844"
     },
     {
       "path": "skills/figma-copy-proofread/scripts/ego_capture.js",
@@ -175,19 +175,19 @@
     },
     {
       "path": "skills/hermes-daily-review/SKILL.md",
-      "sha256": "d9eb7fda994a46811954bfac8480b7b1161c8f918c2c91e72f3058d6d38c956f"
+      "sha256": "9cdd43e101456a1dddaf452b90992accdde672c897db8713a9e12602b1d5c1ed"
     },
     {
       "path": "skills/hermes-daily-review/references/confirm-from-cron-output.md",
-      "sha256": "ae0ded283cb2c0a8ba5edce17dce5e89054405177cdd7f3144311e6caecc304d"
+      "sha256": "aafd216ed583bfe15657cc46a25ec6cb487b86c16ee9273794ab7fc225364186"
     },
     {
       "path": "skills/hermes-daily-review/scripts/check.py",
-      "sha256": "d8dc3fd262abbea518e22dd0632d8bf43dd5272da010e513b62302b33387f8b7"
+      "sha256": "74dc9fb8e6671c2945d95669053bc5634725ed41d91d0b833269f36d77f30da7"
     },
     {
       "path": "skills/hermes-upstream-check/SKILL.md",
-      "sha256": "d8e3a8b1262863231ba68c2e39d6e89afbcf07a4419813bcad088db7c4513d7f"
+      "sha256": "7e5cee031355e7c309456bab75e1b47337f1308c126ccc1a2afe5809d226e623"
     },
     {
       "path": "skills/hermes-upstream-check/references/align-worktree-via-cron.md",

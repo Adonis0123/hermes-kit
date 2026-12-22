@@ -849,7 +849,7 @@ def build_card(selection: dict[str, Any], *, title: str = "AI 热点早报") -> 
             "template": "blue",
             "icon": {"tag": "standard_icon", "token": "ai-common_colorful"},
             "text_tag_list": [
-                {"tag": "text_tag", "text": {"tag": "plain_text", "content": "每日 09:00"}, "color": "blue"}
+                {"tag": "text_tag", "text": {"tag": "plain_text", "content": "每日 09:30"}, "color": "blue"}
             ],
         },
         "body": {
