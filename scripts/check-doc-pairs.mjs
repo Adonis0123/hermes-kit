@@ -4,8 +4,9 @@
 // Exempt: AGENTS.md, CLAUDE.md, CONTEXT.md, LICENSE, llms.txt, docs/templates/**, skills/**, plugins/**.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXEMPT_DIRS = ['docs/templates/', 'skills/', 'plugins/', 'node_modules/', '.git/'];
 const ZH = '.zh-CN.md';
 
@@ -21,8 +22,12 @@ function walk(dir, out = []) {
   return out;
 }
 
-const candidates = ['README.md', ...(fs.existsSync(path.join(root, 'docs')) ? walk('docs') : [])]
+const candidates = ['README.md', 'README.zh-CN.md', ...(fs.existsSync(path.join(root, 'docs')) ? walk('docs') : [])]
   .filter((f) => fs.existsSync(path.join(root, f)));
+if (!candidates.length) {
+  console.error('check-doc-pairs: no markdown files found');
+  process.exit(1);
+}
 const errors = [];
 
 for (const file of candidates) {
